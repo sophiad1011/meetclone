@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meet</title>
+  <link rel="stylesheet" href="meet.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="join-screen" id="joinScreen" aria-label="Join meeting">
+      <header class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span>
+        </div>
+        <span>Meet</span>
+      </header>
+
+      <div class="join-layout">
+        <div class="preview-column">
+          <div class="preview-card">
+            <video id="previewVideo" autoplay muted playsinline></video>
+            <div class="preview-placeholder" id="previewPlaceholder">
+              <div class="avatar" id="previewAvatar">Y</div>
+            </div>
+            <div class="preview-controls">
+              <button class="round-button" id="previewMic" type="button" aria-label="Mute microphone" title="Mute microphone">
+                <span class="mic-icon" aria-hidden="true"></span>
+              </button>
+              <button class="round-button" id="previewVideo" type="button" aria-label="Turn off camera" title="Turn off camera">
+                <span class="video-icon" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form class="join-card" id="joinForm">
+          <p class="eyebrow">Ready to join?</p>
+          <h1>Weekly Team Meeting</h1>
+          <p class="meeting-meta">Meeting room · <span id="roomCodeLabel">wqv-ftma-xyz</span></p>
+
+          <label for="nameInput">Your name</label>
+          <input id="nameInput" type="text" placeholder="Enter your name" autocomplete="name" maxlength="40">
+
+          <label for="roomCodeInput">Meeting code</label>
+          <input id="roomCodeInput" type="text" placeholder="Enter a meeting code" value="wqv-ftma-xyz">
+
+          <button class="join-button" type="submit">Join now</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="meeting-screen" id="meetingScreen" aria-label="Meeting room" hidden>
+      <header class="meeting-header">
+        <div class="meeting-title">
+          <span class="live-dot" aria-hidden="true"></span>
+          <strong>Weekly Team Meeting</strong>
+          <span class="meeting-time" id="meetingTime">00:00</span>
+        </div>
+        <button class="header-button" id="copyLink" type="button">Copy link</button>
+      </header>
+
+      <div class="meeting-layout">
+        <div class="stage">
+          <div class="video-grid" id="videoGrid">
+            <article class="participant-card">
+              <video id="video" autoplay muted playsinline></video>
+              <div class="participant-fallback" id="participantFallback">
+                <div class="avatar large" id="participantAvatar">Y</div>
+              </div>
+              <div class="participant-name">
+                <span id="participantName">You</span>
+                <span class="mic-status" id="participantMicStatus" aria-label="Microphone on"></span>
+              </div>
+            </article>
+          </div>
+
+          <div class="call-controls">
+            <button class="round-button control" id="toggleMic" type="button" aria-label="Mute microphone">
+              <span class="mic-icon" aria-hidden="true"></span>
+            </button>
+            <button class="round-button control" id="toggleVideo" type="button" aria-label="Turn off camera">
+              <span class="video-icon" aria-hidden="true"></span>
+            </button>
+            <button class="round-button control" id="raiseHand" type="button" aria-label="Raise hand">
+              <span class="hand-icon" aria-hidden="true">✋</span>
+            </button>
+            <button class="round-button hangup" id="leaveCall" type="button" aria-label="Leave call">Leave</button>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <div class="panel-tabs" role="tablist" aria-label="Meeting details">
+            <button class="tab active" id="chatTab" type="button" role="tab" aria-selected="true">Chat</button>
+            <button class="tab" id="peopleTab" type="button" role="tab" aria-selected="false">People <span id="peopleCount">1</span></button>
+          </div>
+
+          <div class="chat-panel" id="chatPanel">
+            <div class="chat-container" id="chatContainer">
+              <div class="empty-chat" id="emptyChat">
+                <div class="empty-chat-icon">✦</div>
+                <p>Messages are visible to people in this meeting.</p>
+              </div>
+            </div>
+            <form class="chat-input" id="chatForm">
+              <input type="text" id="chatInput" placeholder="Send a message" autocomplete="off">
+              <button type="submit" aria-label="Send message">Send</button>
+            </form>
+          </div>
+
+          <div class="people-panel" id="peoplePanel" hidden>
+            <p class="panel-label">In this meeting</p>
+            <div class="person-list" id="personList"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const joinScreen = document.getElementById('joinScreen');
+    const meetingScreen = document.getElementById('meetingScreen');
+    const joinForm = document.getElementById('joinForm');
+    const nameInput = document.getElementById('nameInput');
+    const roomCodeInput = document.getElementById('roomCodeInput');
+    const roomCodeLabel = document.getElementById('roomCodeLabel');
+    const previewVideo = document.getElementById('previewVideo');
+    const previewPlaceholder = document.getElementById('previewPlaceholder');
+    const previewAvatar = document.getElementById('previewAvatar');
+    const previewMic = document.getElementById('previewMic');
+    const previewVideoButton = document.getElementById('previewVideo');
+    const video = document.getElementById('video');
+    const participantFallback = document.getElementById('participantFallback');
+    const participantAvatar = document.getElementById('participantAvatar');
+    const participantName = document.getElementById('participantName');
+    const participantMicStatus = document.getElementById('participantMicStatus');
+    const toggleMicButton = document.getElementById('toggleMic');
+    const toggleVideoButton = document.getElementById('toggleVideo');
+    const raiseHandButton = document.getElementById('raiseHand');
+    const leaveCall = document.getElementById('leaveCall');
+    const chatContainer = document.getElementById('chatContainer');
+    const chatInput = document.getElementById('chatInput');
+    const chatForm = document.getElementById('chatForm');
+    const emptyChat = document.getElementById('emptyChat');
+    const chatTab = document.getElementById('chatTab');
+    const peopleTab = document.getElementById('peopleTab');
+    const chatPanel = document.getElementById('chatPanel');
+    const peoplePanel = document.getElementById('peoplePanel');
+    const personList = document.getElementById('personList');
+    const peopleCount = document.getElementById('peopleCount');
+    const copyLink = document.getElementById('copyLink');
+    const meetingTime = document.getElementById('meetingTime');
+
+    let micEnabled = true;
+    let videoEnabled = true;
+    let mediaStream = null;
+    let displayName = 'You';
+    let elapsedSeconds = 0;
+
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      .then(stream => {
+        mediaStream = stream;
+        previewVideo.srcObject = stream;
+        video.srcObject = stream;
+        previewPlaceholder.hidden = true;
+        participantFallback.hidden = true;
+      })
+      .catch(error => {
+        console.error('Error accessing media devices:', error);
+      });
+
+    roomCodeInput.addEventListener('input', () => {
+      roomCodeLabel.textContent = roomCodeInput.value.trim() || 'wqv-ftma-xyz';
+    });
+
+    nameInput.addEventListener('input', () => {
+      const name = nameInput.value.trim();
+      const initial = name ? name.charAt(0).toUpperCase() : 'Y';
+      previewAvatar.textContent = initial;
+    });
+
+    function toggleMic() {
+      micEnabled = !micEnabled;
+      if (mediaStream) {
+        mediaStream.getAudioTracks().forEach(track => track.enabled = micEnabled);
+      }
+      [toggleMicButton, previewMic].forEach(button => {
+        button.classList.toggle('off', !micEnabled);
+        button.setAttribute('aria-label', micEnabled ? 'Mute microphone' : 'Turn on microphone');
+        button.title = micEnabled ? 'Mute microphone' : 'Turn on microphone';
+      });
+      participantMicStatus.classList.toggle('muted', !micEnabled);
+      participantMicStatus.setAttribute('aria-label', micEnabled ? 'Microphone on' : 'Microphone muted');
+    }
+
+    function toggleVideo() {
+      videoEnabled = !videoEnabled;
+      if (mediaStream) {
+        mediaStream.getVideoTracks().forEach(track => track.enabled = videoEnabled);
+      }
+      [toggleVideoButton, previewVideoButton].forEach(button => {
+        button.classList.toggle('off', !videoEnabled);
+        button.setAttribute('aria-label', videoEnabled ? 'Turn off camera' : 'Turn on camera');
+        button.title = videoEnabled ? 'Turn off camera' : 'Turn on camera';
+      });
+      previewPlaceholder.hidden = videoEnabled;
+      participantFallback.hidden = videoEnabled;
+    }
+
+    toggleMicButton.addEventListener('click', toggleMic);
+    previewMic.addEventListener('click', toggleMic);
+    toggleVideoButton.addEventListener('click', toggleVideo);
+    previewVideoButton.addEventListener('click', toggleVideo);
+
+    joinForm.addEventListener('submit', event => {
+      event.preventDefault();
+      displayName = nameInput.value.trim() || 'You';
+      const code = roomCodeInput.value.trim();
+      if (code) roomCodeLabel.textContent = code;
+      participantName.textContent = displayName;
+      participantAvatar.textContent = displayName.charAt(0).toUpperCase();
+      joinScreen.hidden = true;
+      meetingScreen.hidden = false;
+      updatePeople();
+
+      window.setInterval(() => {
+        elapsedSeconds++;
+        const minutes = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
+        const seconds = String(elapsedSeconds % 60).padStart(2, '0');
+        meetingTime.textContent = `${minutes}:${seconds}`;
+      }, 1000);
+    });
+
+    raiseHandButton.addEventListener('click', () => {
+      raiseHandButton.classList.toggle('raised');
+      raiseHandButton.title = raiseHandButton.classList.contains('raised') ? 'Lower hand' : 'Raise hand';
+    });
+
+    leaveCall.addEventListener('click', () => {
+      if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
+      meetingScreen.hidden = true;
+      joinScreen.hidden = false;
+      window.location.hash = '';
+    });
+
+    chatForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const message = chatInput.value.trim();
+      if (message) {
+        emptyChat.hidden = true;
+        const chatMessage = document.createElement('div');
+        chatMessage.className = 'chat-message own';
+        chatMessage.innerHTML = `<div class="message-meta"><strong>${escapeHtml(displayName)}</strong><span>Now</span></div><p>${escapeHtml(message)}</p>`;
+        chatContainer.appendChild(chatMessage);
+        chatInput.value = '';
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
+    });
+
+    function escapeHtml(value) {
+      const element = document.createElement('span');
+      element.textContent = value;
+      return element.innerHTML;
+    }
+
+    function switchPanel(panel) {
+      const chatIsActive = panel === 'chat';
+      chatPanel.hidden = !chatIsActive;
+      peoplePanel.hidden = chatIsActive;
+      chatTab.classList.toggle('active', chatIsActive);
+      peopleTab.classList.toggle('active', !chatIsActive);
+      chatTab.setAttribute('aria-selected', String(chatIsActive));
+      peopleTab.setAttribute('aria-selected', String(!chatIsActive));
+    }
+
+    chatTab.addEventListener('click', () => switchPanel('chat'));
+    peopleTab.addEventListener('click', () => switchPanel('people'));
+
+    function updatePeople() {
+      personList.innerHTML = `
+        <div class="person">
+          <div class="avatar">${escapeHtml(displayName.charAt(0).toUpperCase())}</div>
+          <div><strong>${escapeHtml(displayName)}</strong><span>Host</span></div>
+        </div>`;
+      peopleCount.textContent = '1';
+    }
+
+    copyLink.addEventListener('click', async () => {
+      const link = `${window.location.href.split('#')[0]}#${roomCodeInput.value.trim()}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        copyLink.textContent = 'Copied!';
+        window.setTimeout(() => copyLink.textContent = 'Copy link', 1600);
+      } catch (error) {
+        copyLink.textContent = 'Link ready';
+        window.setTimeout(() => copyLink.textContent = 'Copy link', 1600);
+      }
+    });
+
+    chatInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) chatForm.requestSubmit();
+    });
+
+    const hashCode = window.location.hash.slice(1);
+    if (hashCode) {
+      roomCodeInput.value = hashCode;
+      roomCodeLabel.textContent = hashCode;
+    }
+  </script>
+</body>
+</html>
